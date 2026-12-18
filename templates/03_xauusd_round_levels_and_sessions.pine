@@ -1,0 +1,48 @@
+//@version=6
+// LunqFX — Template 03: XAUUSD Psychological Round Levels & Sessions
+// MIT License — Copyright (c) 2026 LunqFX (https://lunqfx.com)
+indicator("LunqFX Template 03: XAUUSD Round Levels & Sessions", overlay = true, max_lines_count = 60)
+
+majorStep  = input.float(50.0, "Major Round Step ($)", minval = 5.0)
+minorStep  = input.float(10.0, "Minor Round Step ($)", minval = 1.0)
+spanRange  = input.float(100.0, "Plot Range Above/Below Price ($)", minval = 20.0)
+showAsia   = input.bool(true, "Highlight Asian Session (00:00-07:00 UTC)")
+showLondon = input.bool(true, "Highlight London Open (07:00-10:30 UTC)")
+showNY     = input.bool(true, "Highlight NY Open (12:30-16:00 UTC)")
+
+inAsia   = not na(time(timeframe.period, "0000-0700:1234567", "UTC"))
+inLondon = not na(time(timeframe.period, "0700-1030:1234567", "UTC"))
+inNY     = not na(time(timeframe.period, "1230-1600:1234567", "UTC"))
+
+bgcolor(showAsia   and inAsia   ? color.new(#3B82F6, 94) : na, title = "Asian Session")
+bgcolor(showLondon and inLondon ? color.new(#0F8A5F, 93) : na, title = "London Open")
+bgcolor(showNY     and inNY     ? color.new(#D99B26, 93) : na, title = "New York Open")
+
+// Completed Previous Day High / Low (zero lookahead)
+pdh = request.security(syminfo.tickerid, "D", high[1], gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_off)
+pdl = request.security(syminfo.tickerid, "D", low[1],  gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_off)
+
+plot(pdh, "PDH (Closed D1)", color = color.new(#0F8A5F, 10), style = plot.style_stepline)
+plot(pdl, "PDL (Closed D1)", color = color.new(#DC2626, 10), style = plot.style_stepline)
+
+var line[] roundLines = array.new<line>()
+
+if barstate.islast
+    for ln in roundLines
+        line.delete(ln)
+    array.clear(roundLines)
+
+    lo = math.floor((close - spanRange) / minorStep) * minorStep
+    hi = math.ceil((close + spanRange) / minorStep) * minorStep
+    lvl = lo
+    while lvl <= hi + 0.0001 and array.size(roundLines) < 50
+        rem = math.abs(lvl) % majorStep
+        isMaj = rem < 0.001 or math.abs(rem - majorStep) < 0.001
+        ln = line.new(
+            bar_index - 120, lvl, bar_index + 15, lvl,
+            color = isMaj ? color.new(#D99B26, 20) : color.new(#6B7280, 65),
+            style = isMaj ? line.style_dashed : line.style_dotted,
+            width = isMaj ? 2 : 1
+        )
+        array.push(roundLines, ln)
+        lvl += minorStep

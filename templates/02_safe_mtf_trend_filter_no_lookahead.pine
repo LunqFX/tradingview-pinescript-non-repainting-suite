@@ -1,0 +1,36 @@
+//@version=6
+// LunqFX — Template 02: Safe Multi-Timeframe Trend Filter (Zero Lookahead)
+// MIT License — Copyright (c) 2026 LunqFX (https://lunqfx.com)
+indicator("LunqFX Template 02: Safe MTF Trend Bias (Zero Lookahead)", overlay = true)
+
+emaFast = input.int(20, "Fast EMA", minval = 2)
+emaSlow = input.int(50, "Slow EMA", minval = 5)
+tf1     = input.timeframe("60",  "Timeframe 1 (H1)")
+tf2     = input.timeframe("240", "Timeframe 2 (H4)")
+tf3     = input.timeframe("D",   "Timeframe 3 (D1)")
+
+// Completed HTF bar [1] with lookahead_off prevents historical repainting
+f_htfBias(string tf) =>
+    c = request.security(syminfo.tickerid, tf, close[1], gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_off)
+    f = request.security(syminfo.tickerid, tf, ta.ema(close, emaFast)[1], gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_off)
+    s = request.security(syminfo.tickerid, tf, ta.ema(close, emaSlow)[1], gaps = barmerge.gaps_off, lookahead = barmerge.lookahead_off)
+    c > f and f > s ? 1 : c < f and f < s ? -1 : 0
+
+b1 = f_htfBias(tf1)
+b2 = f_htfBias(tf2)
+b3 = f_htfBias(tf3)
+
+var table hud = table.new(position.top_right, 2, 4, bgcolor = color.new(#0D0F12, 8), border_color = color.new(#262B35, 0), border_width = 1)
+
+f_row(int r, string lbl, int val) =>
+    txt = val == 1 ? "BULL" : val == -1 ? "BEAR" : "NEUTRAL"
+    clr = val == 1 ? #0F8A5F : val == -1 ? #DC2626 : #9CA3AF
+    table.cell(hud, 0, r, lbl, text_color = #E5E7EB, text_size = size.small, text_halign = text.align_left)
+    table.cell(hud, 1, r, txt, text_color = clr, text_size = size.small, text_halign = text.align_right)
+
+if barstate.islast
+    table.cell(hud, 0, 0, "LunqFX MTF", text_color = #FFFFFF, text_size = size.small, text_halign = text.align_left)
+    table.cell(hud, 1, 0, "CLOSED [1]", text_color = #34D399, text_size = size.tiny, text_halign = text.align_right)
+    f_row(1, "TF1 (" + tf1 + ")", b1)
+    f_row(2, "TF2 (" + tf2 + ")", b2)
+    f_row(3, "TF3 (" + tf3 + ")", b3)

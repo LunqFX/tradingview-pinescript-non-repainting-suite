@@ -1,0 +1,34 @@
+//@version=6
+// LunqFX — Template 04: Prop Firm Position Size HUD (Pine Script v6)
+// MIT License — Copyright (c) 2026 LunqFX (https://lunqfx.com)
+indicator("LunqFX Template 04: Prop Firm Position Size HUD", overlay = true)
+
+acctBalance = input.float(100000.0, "Account Balance ($)", minval = 100.0)
+riskPct     = input.float(0.75, "Risk Per Trade (%)", minval = 0.1, maxval = 5.0, step = 0.05)
+slPips      = input.float(30.0, "Planned Stop Loss (Pips)", minval = 1.0, step = 1.0)
+pipValLot   = input.float(10.0, "Pip Value per 1.00 Lot ($)", minval = 0.1, step = 0.5)
+rrTarget    = input.float(2.0, "Target Reward:Risk (R)", minval = 0.5, step = 0.1)
+dailyLimPct = input.float(5.0, "Daily Loss Limit (%)", minval = 1.0, step = 0.5)
+
+riskUsd    = acctBalance * (riskPct / 100.0)
+lots       = math.max(0.01, math.floor((riskUsd / (slPips * pipValLot)) * 100.0) / 100.0)
+targetUsd  = riskUsd * rrTarget
+stopsToDay = math.floor((acctBalance * (dailyLimPct / 100.0)) / math.max(riskUsd, 0.01))
+
+var table t = table.new(position.bottom_right, 2, 5, bgcolor = color.new(#0D0F12, 6), border_color = color.new(#262B35, 0), border_width = 1)
+
+if barstate.islast
+    table.cell(t, 0, 0, "LunqFX Prop Sizer", text_color = #FFFFFF, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 0, syminfo.ticker,      text_color = #34D399, text_size = size.small, text_halign = text.align_right)
+
+    table.cell(t, 0, 1, "Recommended Lot", text_color = #9CA3AF, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 1, str.tostring(lots, "#.##") + " lots", text_color = #34D399, text_size = size.small, text_halign = text.align_right)
+
+    table.cell(t, 0, 2, "Risk (1R)", text_color = #9CA3AF, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 2, "$" + str.tostring(riskUsd, "#,###") + " (" + str.tostring(riskPct, "#.##") + "%)", text_color = #FFFFFF, text_size = size.small, text_halign = text.align_right)
+
+    table.cell(t, 0, 3, "Target (" + str.tostring(rrTarget, "#.#") + "R)", text_color = #9CA3AF, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 3, "+$" + str.tostring(targetUsd, "#,###"), text_color = #E5C48B, text_size = size.small, text_halign = text.align_right)
+
+    table.cell(t, 0, 4, "Stops to Daily Limit", text_color = #9CA3AF, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 4, str.tostring(stopsToDay, "#") + " full stops", text_color = #FFFFFF, text_size = size.small, text_halign = text.align_right)

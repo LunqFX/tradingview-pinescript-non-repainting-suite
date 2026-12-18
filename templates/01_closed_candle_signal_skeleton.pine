@@ -1,0 +1,49 @@
+//@version=6
+// LunqFX — Template 01: Closed-Candle Signal Skeleton (Non-Repainting)
+// MIT License — Copyright (c) 2026 LunqFX (https://lunqfx.com)
+indicator("LunqFX Template 01: Closed-Candle Signal Skeleton", overlay = true)
+
+fastLen = input.int(20, "Fast EMA", minval = 2)
+slowLen = input.int(50, "Slow EMA", minval = 5)
+atrLen  = input.int(14, "ATR Length", minval = 5)
+slMult  = input.float(1.5, "Stop Loss (x ATR)", minval = 0.5, step = 0.1)
+tp1Mult = input.float(1.5, "TP1 Multiple (R)", minval = 0.5, step = 0.1)
+tp2Mult = input.float(2.5, "TP2 Multiple (R)", minval = 1.0, step = 0.1)
+
+fastEma = ta.ema(close, fastLen)
+slowEma = ta.ema(close, slowLen)
+atrVal  = ta.atr(atrLen)
+
+// Strictly confirmed on bar close (zero intrabar flicker)
+longSig  = barstate.isconfirmed and ta.crossover(fastEma, slowEma) and close > open
+shortSig = barstate.isconfirmed and ta.crossunder(fastEma, slowEma) and close < open
+
+var float activeSL  = na
+var float activeTP1 = na
+var float activeTP2 = na
+var int   activeDir = 0
+
+if longSig
+    risk      = atrVal * slMult
+    activeSL  := close - risk
+    activeTP1 := close + risk * tp1Mult
+    activeTP2 := close + risk * tp2Mult
+    activeDir := 1
+else if shortSig
+    risk      = atrVal * slMult
+    activeSL  := close + risk
+    activeTP1 := close - risk * tp1Mult
+    activeTP2 := close - risk * tp2Mult
+    activeDir := -1
+
+plot(fastEma, "Fast EMA", color = color.new(#0F8A5F, 0))
+plot(slowEma, "Slow EMA", color = color.new(#525866, 0), linewidth = 2)
+plot(activeDir != 0 ? activeSL  : na, "Fixed SL",  color = color.new(#DC2626, 0), style = plot.style_linebr)
+plot(activeDir != 0 ? activeTP1 : na, "Target TP1", color = color.new(#0F8A5F, 15), style = plot.style_linebr)
+plot(activeDir != 0 ? activeTP2 : na, "Target TP2", color = color.new(#D99B26, 0), style = plot.style_linebr)
+
+plotshape(longSig,  "Closed BUY",  shape.triangleup,   location.belowbar, #0F8A5F, size = size.small, text = "BUY")
+plotshape(shortSig, "Closed SELL", shape.triangledown, location.abovebar, #DC2626, size = size.small, text = "SELL")
+
+alertcondition(longSig,  "Closed-Candle BUY",  "LunqFX Template 01: Confirmed BUY on {{ticker}}")
+alertcondition(shortSig, "Closed-Candle SELL", "LunqFX Template 01: Confirmed SELL on {{ticker}}")
